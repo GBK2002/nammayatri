@@ -72,6 +72,7 @@ data Booking = Booking
     financeInvoiceId :: Kernel.Prelude.Maybe Kernel.Prelude.Text,
     fixedPriceIncludedCharges :: Kernel.Prelude.Maybe [Kernel.Prelude.Text],
     fixedPriceRedemptionMethod :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod,
+    fixedPriceSplitTexts :: Kernel.Prelude.Maybe Data.Aeson.Value,
     fromLocGeohash :: Kernel.Prelude.Maybe Kernel.Prelude.Text,
     fromLocation :: Domain.Types.Location.Location,
     hasStops :: Kernel.Prelude.Maybe Kernel.Prelude.Bool,

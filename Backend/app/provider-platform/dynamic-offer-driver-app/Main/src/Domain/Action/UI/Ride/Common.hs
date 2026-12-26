@@ -138,6 +138,7 @@ import SharedLogic.FareCalculator (fareSum, isManualOfferRedemption)
 import qualified SharedLogic.FarePolicy as SFP
 import SharedLogic.Finance.RideInvoice (isFinalRideOfBooking, rideFinanceInvoiceId)
 import SharedLogic.ManualTollCharge (isManualTollChargeEnabled)
+import qualified SharedLogic.Ride as SRide
 import qualified SharedLogic.RideFootnotes as RFN
 import SharedLogic.Settlement (driverTaxRates, netTaxExclusive, netTaxInclusive, netTotalTaxInclusive)
 import SharedLogic.Type (BillingCategory)
@@ -161,6 +162,7 @@ import qualified Storage.Queries.StopInformation as QSI
 import Tools.DynamicLogic (getAppDynamicLogic)
 import Tools.Error (GenericError (InvalidRequest), LocationMappingError (..), VehicleError (VehicleNotFound))
 import qualified Tools.Fields as Fields
+import qualified Tools.Notifications as Notify
 import qualified Tools.Utils as Tools
 import Prelude hiding (id)
 
@@ -322,6 +324,8 @@ data DriverRideRes = DriverRideRes
     amountToBeSettledOnlineWithCurrency :: Maybe PriceAPIEntity,
     offerRedemptionMessage :: Maybe TranslatedText,
     offerCustomerAmount :: Maybe HighPrecMoney,
+    -- | While the ride is NEW or INPROGRESS: the fare split of a fixed-price offer, with its texts.
+    offerFareSplit :: Maybe Notify.OfferFareSplit,
     rideEarnings :: Maybe RideEarnings,
     customerLanguage :: Maybe Maps.Language,
     driverCancellationNotAllowed :: Maybe Bool,
@@ -918,6 +922,7 @@ mkDriverRideRes language mbEarningsLabels rideDetails driverNumber rideRating mb
       Nothing -> pure Nothing
     tierName <- translatedTierName (Just language) booking
     offerRedemptionMessage <- fixedPriceOfferMessage language booking ride
+    offerFareSplit <- if ride.status `elem` [DRide.NEW, DRide.INPROGRESS] then SRide.mkOfferFareSplit language booking else pure Nothing
 
     return $
       DriverRideRes
@@ -1058,6 +1063,7 @@ mkDriverRideRes language mbEarningsLabels rideDetails driverNumber rideRating mb
                 DMPM.Cash <- fromMaybe DMPM.Cash booking.paymentInstrument ->
                 Just (roundAmountByCurrency booking.currency (max 0 (booking.estimatedFare - discount)))
             _ -> Nothing,
+          offerFareSplit,
           rideEarnings = mbRideEarningsVal,
           customerLanguage = booking.customerLanguage,
           isAutoAccepted = booking.isAutoAccepted,

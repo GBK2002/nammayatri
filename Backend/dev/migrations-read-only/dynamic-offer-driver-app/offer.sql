@@ -69,3 +69,9 @@ ALTER TABLE atlas_driver_offer_bpp.offer ADD COLUMN driver_messages json ;
 
 ALTER TABLE atlas_driver_offer_bpp.offer ADD COLUMN min_app_versions json ;
 ALTER TABLE atlas_driver_offer_bpp.offer ADD COLUMN budget_amount double precision ;
+
+
+
+------- SQL updates -------
+
+ALTER TABLE atlas_driver_offer_bpp.offer ADD COLUMN driver_fare_split_texts json ;

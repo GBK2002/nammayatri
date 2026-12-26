@@ -18,6 +18,7 @@ data Offer = Offer
     description :: Kernel.Prelude.Maybe Kernel.Prelude.Text,
     discountType :: Lib.Payment.Domain.Types.Offer.DiscountType,
     discountValue :: Kernel.Types.Common.HighPrecMoney,
+    driverFareSplitTexts :: Kernel.Prelude.Maybe Data.Aeson.Value,
     driverMessages :: Kernel.Prelude.Maybe Data.Aeson.Value,
     driverRedemptionMethod :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod,
     fixedPriceIncludedCharges :: Kernel.Prelude.Maybe [Kernel.Prelude.Text],
@@ -44,9 +45,16 @@ data Offer = Offer
   }
   deriving (Generic, Show)
 
-data DiscountType = FLAT | PERCENTAGE | FIXED_PRICE deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
+data DiscountType
+  = FLAT
+  | PERCENTAGE
+  | FIXED_PRICE
+  deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
 
-data DriverRedemptionMethod = CREDIT_TO_WALLET | MANUAL_REDEMPTION deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
+data DriverRedemptionMethod
+  = CREDIT_TO_WALLET
+  | MANUAL_REDEMPTION
+  deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
 
 data MinAppVersions = MinAppVersions
   { androidBundleVersion :: Kernel.Prelude.Maybe Kernel.Prelude.Text,
@@ -56,9 +64,17 @@ data MinAppVersions = MinAppVersions
   }
   deriving (Generic, Show, ToJSON, FromJSON, ToSchema, Eq)
 
-data OfferFrequency = HOURLY | DAILY | WEEKLY | MONTHLY deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
+data OfferFrequency
+  = HOURLY
+  | DAILY
+  | WEEKLY
+  | MONTHLY
+  deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
 
-data OfferType = DISCOUNT | CASHBACK deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
+data OfferType
+  = DISCOUNT
+  | CASHBACK
+  deriving (Eq, Ord, Show, Read, Generic, ToJSON, FromJSON, ToSchema)
 
 $(Tools.Beam.UtilsTH.mkBeamInstancesForEnumAndList ''DiscountType)
 

@@ -40,6 +40,7 @@ Offer:
     fixedPriceIncludedCharges: Maybe [Text]
     driverRedemptionMethod: Maybe DriverRedemptionMethod
     driverMessages: Maybe Value
+    driverFareSplitTexts: Maybe Value
     minAppVersions: Maybe MinAppVersions
     budgetAmount: Maybe HighPrecMoney
     merchantId: Text
@@ -66,6 +67,7 @@ Offer:
   sqlType:
     offerEligibilityJsonLogic: json
     driverMessages: json
+    driverFareSplitTexts: json
     minAppVersions: json
 
   beamType:

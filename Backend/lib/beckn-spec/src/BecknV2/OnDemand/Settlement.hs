@@ -8,6 +8,7 @@ module BecknV2.OnDemand.Settlement
     offerDiscountForEstimate,
     offerIncludedChargesForEstimate,
     offerRedemptionMethodForEstimate,
+    offerSplitTextsForEstimate,
     chargeOn,
     riderGross,
     GrossMultiplier (..),
@@ -52,7 +53,9 @@ data EstimateOfferDiscount = EstimateOfferDiscount
     -- | The charges a fixed-price discount also pays for, by charge code.
     fixedPriceIncludedCharges :: Maybe [Text],
     -- | How the driver gets a fixed-price discount, CREDIT_TO_WALLET or MANUAL_REDEMPTION.
-    fixedPriceRedemptionMethod :: Maybe Text
+    fixedPriceRedemptionMethod :: Maybe Text,
+    -- | The offer's own fare split texts for the driver, by language.
+    fixedPriceSplitTexts :: Maybe A.Value
   }
   deriving (Show, Eq, Generic, FromJSON, ToSchema)
 
@@ -76,6 +79,9 @@ offerIncludedChargesForEstimate estimateId discounts = find ((== estimateId) . (
 
 offerRedemptionMethodForEstimate :: Text -> [EstimateOfferDiscount] -> Maybe Text
 offerRedemptionMethodForEstimate estimateId discounts = find ((== estimateId) . (.estimateId)) discounts >>= (.fixedPriceRedemptionMethod)
+
+offerSplitTextsForEstimate :: Text -> [EstimateOfferDiscount] -> Maybe A.Value
+offerSplitTextsForEstimate estimateId discounts = find ((== estimateId) . (.estimateId)) discounts >>= (.fixedPriceSplitTexts)
 
 chargeOn :: PaymentChargeDetails -> HighPrecMoney -> Tax.TaxedAmount
 chargeOn config amount =

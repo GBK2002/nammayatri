@@ -214,6 +214,7 @@ mkOfferInfoTagGroup res =
     ( Tags.mkTag Tags.DISCOUNT_AMOUNT (Kernel.Types.Price.highPrecMoneyToText . (.discountAmount) <$> res.bookingOfferEntity) :
       maybeToList (Tags.mkOptionalTag Tags.FIXED_PRICE_INCLUDED_CHARGES (Data.Text.intercalate "," <$> fixedPriceIncludedCharges))
         <> maybeToList (Tags.mkOptionalTag Tags.FIXED_PRICE_REDEMPTION_METHOD (show <$> (fixedPriceIncludedCharges *> res.fixedPriceRedemptionMethod)))
+        <> maybeToList (Tags.mkOptionalTag Tags.FIXED_PRICE_SPLIT_TEXTS (Data.Text.Encoding.decodeUtf8 . Data.ByteString.Lazy.toStrict . Data.Aeson.encode <$> (fixedPriceIncludedCharges *> res.fixedPriceSplitTexts)))
     )
   where
     fixedPriceIncludedCharges = res.bookingOfferEntity >>= (.fixedPriceIncludedCharges)

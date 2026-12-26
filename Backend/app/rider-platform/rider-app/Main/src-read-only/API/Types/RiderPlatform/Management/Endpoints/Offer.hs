@@ -39,6 +39,7 @@ data CreateOfferReq = CreateOfferReq
     fixedPriceIncludedCharges :: Kernel.Prelude.Maybe [Kernel.Prelude.Text],
     driverRedemptionMethod :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod,
     driverMessages :: Kernel.Prelude.Maybe Data.Aeson.Value,
+    driverFareSplitTexts :: Kernel.Prelude.Maybe Data.Aeson.Value,
     minAppVersions :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.MinAppVersions,
     budgetAmount :: Kernel.Prelude.Maybe Kernel.Types.Common.HighPrecMoney
   }
@@ -77,6 +78,7 @@ data OfferResp = OfferResp
     fixedPriceIncludedCharges :: Kernel.Prelude.Maybe [Kernel.Prelude.Text],
     driverRedemptionMethod :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod,
     driverMessages :: Kernel.Prelude.Maybe Data.Aeson.Value,
+    driverFareSplitTexts :: Kernel.Prelude.Maybe Data.Aeson.Value,
     minAppVersions :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.MinAppVersions,
     budgetAmount :: Kernel.Prelude.Maybe Kernel.Types.Common.HighPrecMoney,
     budgetSpent :: Kernel.Types.Common.HighPrecMoney,
@@ -106,6 +108,7 @@ data UpdateOfferReq = UpdateOfferReq
     fixedPriceIncludedCharges :: Kernel.Prelude.Maybe [Kernel.Prelude.Text],
     driverRedemptionMethod :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod,
     driverMessages :: Kernel.Prelude.Maybe Data.Aeson.Value,
+    driverFareSplitTexts :: Kernel.Prelude.Maybe Data.Aeson.Value,
     minAppVersions :: Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.MinAppVersions,
     budgetAmount :: Kernel.Prelude.Maybe Kernel.Types.Common.HighPrecMoney
   }

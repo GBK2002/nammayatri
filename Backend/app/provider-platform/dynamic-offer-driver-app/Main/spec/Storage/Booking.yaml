@@ -141,6 +141,7 @@ Booking:
     discountAmount: Maybe HighPrecMoney
     fixedPriceIncludedCharges: Maybe [Text]
     fixedPriceRedemptionMethod: Maybe DriverRedemptionMethod
+    fixedPriceSplitTexts: Maybe Value
     displayBookingId: Maybe Text
     searchTryId: Maybe (Id SearchTry)
     dqDurationToPickup: Maybe Seconds
@@ -298,6 +299,7 @@ Booking:
     estimateId: character varying(255)
     configInExperimentVersions: "json"
     addOnData: "json"
+    fixedPriceSplitTexts: "json"
     paymentChargeDetails: "json"
     cancellationDuesCommissionTaxBreakup: "json"
     taxRates: "json"

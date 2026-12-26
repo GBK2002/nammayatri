@@ -15,6 +15,9 @@
 module SharedLogic.Ride where
 
 import Control.Applicative ((<|>))
+import qualified Data.Aeson as A
+import qualified Data.Aeson.Types as A
+import qualified Data.Map.Strict as Map
 import Data.String.Conversions (cs)
 import qualified Data.Text as T
 import qualified Domain.Types as DTrip
@@ -38,7 +41,7 @@ import Domain.Types.SearchRequestForDriver
 import qualified Domain.Types.SearchRequestForDriver as SReqD
 import Domain.Types.SearchTry
 import qualified Domain.Types.ServiceTierType as DST
-import Domain.Types.TranslationKey (translatedTextWithFallback)
+import Domain.Types.TranslationKey (textAsReceived, translatedTextWithFallback)
 import Domain.Types.TranslationKeys (DriverPushKey (..))
 import qualified Domain.Types.TranslationKeys as TK
 import qualified Domain.Types.TransporterConfig as DTC
@@ -71,6 +74,7 @@ import qualified Lib.Finance.Domain.Types.Account as Fields
 import qualified Lib.Finance.Domain.Types.LedgerEntry as Fields
 import Lib.Finance.Storage.Beam.BeamFlow (BeamFlow)
 import qualified "location-updates" Lib.LocationUpdates as LocUpd
+import qualified Lib.Payment.Domain.Types.Offer as DOffer
 import qualified Lib.Payment.Domain.Types.PayoutRequest as DPR
 import Lib.Scheduler.Environment (JobCreator)
 import Lib.Scheduler.JobStorageType.SchedulerType (createJobIn)
@@ -347,7 +351,7 @@ initializeRide merchant driver booking mbOtpCode enableFrequentLocationUpdates m
     else do
       content <- Notify.buildMerchantPNContentWithFallback booking.merchantOperatingCityId driver.language DriverPush_Ride_Assigned (templateParams transporterConfig.timeDiffFromUtc booking) (notificationTitle, message transporterConfig.timeDiffFromUtc booking)
       offerFareSplit <-
-        try (mkOfferFareSplit driver booking) >>= \case
+        try (mkOfferFareSplit (fromMaybe KET.ENGLISH driver.language) booking) >>= \case
           Right split -> pure split
           Left (err :: SomeException) -> logWarning ("Offer fare split left out of the assignment push: " <> show err) >> pure Nothing
       Notify.notifyDriverWithProviders booking.merchantOperatingCityId notificationType content driver driver.deviceToken (Just ride.id) (Notify.RideAssignedNotificationData {isAutoAccepted = fromMaybe False booking.isAutoAccepted, offerFareSplit})
@@ -652,27 +656,42 @@ safeApplyVehicleBalanceForPayout pr = do
               newBalance = currentBalance + fee
           QDRPB.updateByPrimaryKey (rcAccount {DDPBA.vehicleBalance = Just newBalance})
 
--- | On a cash ride, not settled at a booth, whose fixed-price offer discount the driver is paid by hand: what the
--- driver collects from the customer (the fare less the discount) and from the booth (the discount), as the
--- ride-completed screen splits it.
-mkOfferFareSplit :: (CacheFlow m r, EsqDBFlow m r) => DPerson.Person -> DBooking.Booking -> m (Maybe Notify.OfferFareSplit)
-mkOfferFareSplit driver booking = case booking.discountAmount of
+-- | On a cash ride, not settled at a booth, with a fixed-price offer discount: what the driver collects from the
+-- customer (the fare less the discount) and gets for the discount, from the booth or in the wallet, as the
+-- ride-completed screen splits it. Each text is the offer's own for the driver's language (else English), else the
+-- city's translation.
+mkOfferFareSplit :: (CacheFlow m r, EsqDBFlow m r) => KET.Language -> DBooking.Booking -> m (Maybe Notify.OfferFareSplit)
+mkOfferFareSplit language booking = case booking.discountAmount of
   Just discount
-    | FC.isManualOfferRedemption booking.fixedPriceIncludedCharges booking.fixedPriceRedemptionMethod discount,
+    | FC.hasFixedPriceOfferDiscount booking.fixedPriceIncludedCharges discount,
       isNothing booking.fareSettlementType,
       DMPM.Cash <- fromMaybe DMPM.Cash booking.paymentInstrument -> do
       let fareSplitKey = TK.OfferRedemption_FareSplit
-      texts <- CQTranslations.findTextsByKeys (Just booking.merchantOperatingCityId) (fromMaybe KET.ENGLISH driver.language) (map fareSplitKey [minBound .. maxBound])
-      let translated key english = translatedTextWithFallback english (texts key)
+      texts <- CQTranslations.findTextsByKeys (Just booking.merchantOperatingCityId) language (map fareSplitKey [minBound .. maxBound])
+      let offerTexts = booking.fixedPriceSplitTexts >>= A.parseMaybe A.parseJSON :: Maybe (Map.Map Text (Map.Map Text Text))
+          offerText field = do
+            byLanguage <- offerTexts
+            let inLanguage lang = Map.lookup (show lang) byLanguage >>= Map.lookup field >>= mfilter (not . T.null . T.strip) . Just
+            inLanguage language <|> inLanguage KET.ENGLISH
+          translated field key english = maybe (translatedTextWithFallback english (texts key)) textAsReceived (offerText field)
+          redemptionMethod = fromMaybe DOffer.MANUAL_REDEMPTION booking.fixedPriceRedemptionMethod
+          creditedToWallet = redemptionMethod == DOffer.CREDIT_TO_WALLET
       pure $
         Just
           Notify.OfferFareSplit
-            { title = translated (fareSplitKey TK.SplitTitle) "Collect your fare in 2 steps",
-              subtitle = translated (fareSplitKey TK.SplitSubtitle) "This ride includes a customer discount",
+            { title =
+                if creditedToWallet
+                  then translated "title" (fareSplitKey TK.WalletSplitTitle) "Your fare in 2 parts"
+                  else translated "title" (fareSplitKey TK.SplitTitle) "Collect your fare in 2 steps",
+              subtitle = translated "subtitle" (fareSplitKey TK.SplitSubtitle) "This ride includes a customer discount",
               customerAmount = roundAmountByCurrency booking.currency (max 0 (booking.estimatedFare - discount)),
-              customerLabel = translated (fareSplitKey TK.FromCustomer) "from customer",
+              customerLabel = translated "customerLabel" (fareSplitKey TK.FromCustomer) "from customer",
               boothAmount = roundAmountByCurrency booking.currency discount,
-              boothLabel = translated (fareSplitKey TK.FromBooth) "from the airport booth",
+              boothLabel =
+                if creditedToWallet
+                  then translated "discountLabel" (fareSplitKey TK.ToWallet) "credited to wallet"
+                  else translated "discountLabel" (fareSplitKey TK.FromBooth) "from the airport booth",
+              redemptionMethod,
               currency = booking.currency
             }
   _ -> pure Nothing

@@ -944,7 +944,7 @@ sendSeatInit moc merchant booking spec = do
   riderPhone <- SConfirm.confirmRiderPhone sr person booking
   paymentChargeDetails <- Settlement.resolvePaymentChargeDetails moc.id Nothing
   -- the confirm's answer for the seat, as a rider's confirm would build it, naming the run
-  let res = SConfirm.mkDConfirmRes merchant person sr quote booking (Seats.runKey booking) moc.city riderPhone (SConfirm.ConfirmPayment {paymentMethodInfo = Nothing, isStripe = False, paymentInstrument = Nothing, paymentChargeDetails}) Nothing Nothing Nothing False (Nothing, Nothing, Nothing) (Just spec)
+  let res = SConfirm.mkDConfirmRes merchant person sr quote booking (Seats.runKey booking) moc.city riderPhone (SConfirm.ConfirmPayment {paymentMethodInfo = Nothing, isStripe = False, paymentInstrument = Nothing, paymentChargeDetails}) Nothing Nothing Nothing Nothing False (Nothing, Nothing, Nothing) (Just spec)
   initReq <- ACLInit.buildInitReqV2 res
   withTryCatch "corporateShuttle:seatInit" (void . withShortRetry $ CallBPP.initV2 res.providerUrl initReq merchant.id) >>= \case
     Right () -> pure ()

@@ -20,6 +20,7 @@ data OfferT f = OfferT
     description :: B.C f (Kernel.Prelude.Maybe Kernel.Prelude.Text),
     discountType :: B.C f Lib.Payment.Domain.Types.Offer.DiscountType,
     discountValue :: B.C f Kernel.Types.Common.HighPrecMoney,
+    driverFareSplitTexts :: B.C f (Kernel.Prelude.Maybe Data.Aeson.Value),
     driverMessages :: B.C f (Kernel.Prelude.Maybe Data.Aeson.Value),
     driverRedemptionMethod :: B.C f (Kernel.Prelude.Maybe Lib.Payment.Domain.Types.Offer.DriverRedemptionMethod),
     fixedPriceIncludedCharges :: B.C f (Kernel.Prelude.Maybe [Kernel.Prelude.Text]),

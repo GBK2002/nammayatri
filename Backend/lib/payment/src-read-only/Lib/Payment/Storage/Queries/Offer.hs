@@ -18,13 +18,13 @@ import qualified Lib.Payment.Storage.Beam.BeamFlow
 import qualified Lib.Payment.Storage.Beam.Offer as Beam
 import qualified Sequelize as Se
 
-create :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Lib.Payment.Domain.Types.Offer.Offer -> m ())
+create :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Lib.Payment.Domain.Types.Offer.Offer -> m ()
 create = createWithKV
 
-createMany :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => ([Lib.Payment.Domain.Types.Offer.Offer] -> m ())
+createMany :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => [Lib.Payment.Domain.Types.Offer.Offer] -> m ()
 createMany = traverse_ create
 
-findAllActiveByMerchant :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Kernel.Prelude.Text -> Kernel.Prelude.Text -> Kernel.Prelude.Bool -> m [Lib.Payment.Domain.Types.Offer.Offer])
+findAllActiveByMerchant :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Kernel.Prelude.Text -> Kernel.Prelude.Text -> Kernel.Prelude.Bool -> m [Lib.Payment.Domain.Types.Offer.Offer]
 findAllActiveByMerchant merchantId merchantOperatingCityId isActive = do
   findAllWithKV
     [ Se.And
@@ -34,16 +34,16 @@ findAllActiveByMerchant merchantId merchantOperatingCityId isActive = do
         ]
     ]
 
-findById :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Kernel.Types.Id.Id Lib.Payment.Domain.Types.Offer.Offer -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer))
+findById :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Kernel.Types.Id.Id Lib.Payment.Domain.Types.Offer.Offer -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer)
 findById id = do findOneWithKV [Se.Is Beam.id $ Se.Eq (Kernel.Types.Id.getId id)]
 
-findByOfferCodeAndCity :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Kernel.Prelude.Text -> Kernel.Prelude.Text -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer))
+findByOfferCodeAndCity :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Kernel.Prelude.Text -> Kernel.Prelude.Text -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer)
 findByOfferCodeAndCity offerCode merchantOperatingCityId = do findOneWithKV [Se.And [Se.Is Beam.offerCode $ Se.Eq offerCode, Se.Is Beam.merchantOperatingCityId $ Se.Eq merchantOperatingCityId]]
 
-findByPrimaryKey :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Kernel.Types.Id.Id Lib.Payment.Domain.Types.Offer.Offer -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer))
+findByPrimaryKey :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Kernel.Types.Id.Id Lib.Payment.Domain.Types.Offer.Offer -> m (Maybe Lib.Payment.Domain.Types.Offer.Offer)
 findByPrimaryKey id = do findOneWithKV [Se.And [Se.Is Beam.id $ Se.Eq (Kernel.Types.Id.getId id)]]
 
-updateByPrimaryKey :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => (Lib.Payment.Domain.Types.Offer.Offer -> m ())
+updateByPrimaryKey :: (Lib.Payment.Storage.Beam.BeamFlow.BeamFlow m r) => Lib.Payment.Domain.Types.Offer.Offer -> m ()
 updateByPrimaryKey (Lib.Payment.Domain.Types.Offer.Offer {..}) = do
   _now <- getCurrentTime
   updateWithKV
@@ -53,6 +53,7 @@ updateByPrimaryKey (Lib.Payment.Domain.Types.Offer.Offer {..}) = do
       Se.Set Beam.description description,
       Se.Set Beam.discountType discountType,
       Se.Set Beam.discountValue discountValue,
+      Se.Set Beam.driverFareSplitTexts driverFareSplitTexts,
       Se.Set Beam.driverMessages driverMessages,
       Se.Set Beam.driverRedemptionMethod driverRedemptionMethod,
       Se.Set Beam.fixedPriceIncludedCharges fixedPriceIncludedCharges,
@@ -90,6 +91,7 @@ instance FromTType' Beam.Offer Lib.Payment.Domain.Types.Offer.Offer where
             description = description,
             discountType = discountType,
             discountValue = discountValue,
+            driverFareSplitTexts = driverFareSplitTexts,
             driverMessages = driverMessages,
             driverRedemptionMethod = driverRedemptionMethod,
             fixedPriceIncludedCharges = fixedPriceIncludedCharges,
@@ -125,6 +127,7 @@ instance ToTType' Beam.Offer Lib.Payment.Domain.Types.Offer.Offer where
         Beam.description = description,
         Beam.discountType = discountType,
         Beam.discountValue = discountValue,
+        Beam.driverFareSplitTexts = driverFareSplitTexts,
         Beam.driverMessages = driverMessages,
         Beam.driverRedemptionMethod = driverRedemptionMethod,
         Beam.fixedPriceIncludedCharges = fixedPriceIncludedCharges,

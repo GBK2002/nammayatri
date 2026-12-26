@@ -12,6 +12,7 @@ import qualified API.Types.RiderPlatform.Management.Offer as Common
 import qualified BecknV2.OnDemand.FareBreakup.Core as FB
 import Control.Applicative ((<|>))
 import qualified Data.Aeson as A
+import qualified Data.List as List
 import qualified Data.Map.Strict as Map
 import qualified Data.Text as T
 import qualified Domain.Types.Merchant as DM
@@ -80,7 +81,8 @@ postOfferCreate merchantShortId opCity req = do
             showMilestoneCard = req.showMilestoneCard,
             fixedPriceIncludedCharges = req.fixedPriceIncludedCharges,
             driverRedemptionMethod = req.driverRedemptionMethod,
-            driverMessages = req.driverMessages,
+            driverMessages = nonEmptyObject =<< req.driverMessages,
+            driverFareSplitTexts = nonEmptyObject =<< req.driverFareSplitTexts,
             minAppVersions = join mbMinAppVersions,
             budgetAmount = req.budgetAmount,
             merchantId = merchant.id.getId,
@@ -126,7 +128,9 @@ postOfferUpdate merchantShortId opCity offerId req = do
             DOffer.showMilestoneCard = req.showMilestoneCard <|> offer.showMilestoneCard,
             DOffer.fixedPriceIncludedCharges = req.fixedPriceIncludedCharges <|> offer.fixedPriceIncludedCharges,
             DOffer.driverRedemptionMethod = req.driverRedemptionMethod <|> offer.driverRedemptionMethod,
-            DOffer.driverMessages = req.driverMessages <|> offer.driverMessages,
+            -- An empty object ({}) removes it; null or a missing field keeps it.
+            DOffer.driverMessages = maybe offer.driverMessages nonEmptyObject req.driverMessages,
+            DOffer.driverFareSplitTexts = maybe offer.driverFareSplitTexts nonEmptyObject req.driverFareSplitTexts,
             DOffer.minAppVersions = fromMaybe offer.minAppVersions mbMinAppVersions,
             -- 0 removes the budget; null or a missing field keeps it
             DOffer.budgetAmount = case req.budgetAmount of
@@ -164,9 +168,10 @@ validateMaxApplyCount mbMaxApplyCount =
 validateFixedPriceOffer :: DOffer.Offer -> Flow ()
 validateFixedPriceOffer offer = do
   when (offer.discountType /= DOffer.FIXED_PRICE && isJust offer.fixedPriceIncludedCharges) $ throwError (InvalidRequest "fixedPriceIncludedCharges is only for FIXED_PRICE offers")
-  when (offer.discountType /= DOffer.FIXED_PRICE && (isJust offer.driverRedemptionMethod || isJust offer.driverMessages)) $
-    throwError (InvalidRequest "driverRedemptionMethod and driverMessages are only for FIXED_PRICE offers")
+  when (offer.discountType /= DOffer.FIXED_PRICE && (isJust offer.driverRedemptionMethod || isJust offer.driverMessages || isJust offer.driverFareSplitTexts)) $
+    throwError (InvalidRequest "driverRedemptionMethod, driverMessages and driverFareSplitTexts are only for FIXED_PRICE offers")
   whenJust offer.driverMessages validateDriverMessages
+  whenJust offer.driverFareSplitTexts validateDriverFareSplitTexts
   when (offer.discountType == DOffer.FIXED_PRICE) $ do
     when (offer.offerType /= DOffer.DISCOUNT) $ throwError (InvalidRequest "FIXED_PRICE offers must have offerType DISCOUNT")
     when (isNothing offer.driverRedemptionMethod) $ throwError (InvalidRequest "FIXED_PRICE offers need driverRedemptionMethod")
@@ -186,6 +191,28 @@ validateDriverMessages driverMessages = do
   unless (null unknownLanguages) $ throwError (InvalidRequest $ "Unknown languages in driverMessages: " <> T.intercalate ", " unknownLanguages)
   when (any (T.null . T.strip) (Map.elems messages)) $ throwError (InvalidRequest "driverMessages cannot have an empty text")
   unless (Map.member (show ENGLISH) messages) $ throwError (InvalidRequest "driverMessages needs an ENGLISH text")
+
+-- | The offer's fare split texts for the driver: by language, a text for any of the split's fields. A field left out
+--   uses the city's text.
+validateDriverFareSplitTexts :: A.Value -> Flow ()
+validateDriverFareSplitTexts splitTexts = do
+  textsByLanguage <- case A.fromJSON splitTexts of
+    A.Success (texts :: Map.Map Text (Map.Map Text Text)) -> pure texts
+    A.Error _ -> throwError (InvalidRequest "driverFareSplitTexts must map a language name to its texts, e.g. {\"ENGLISH\": {\"discountLabel\": \"...\"}}")
+  let languageNames = map show [minBound .. maxBound :: Language]
+      unknownLanguages = filter (`notElem` languageNames) (Map.keys textsByLanguage)
+      unknownFields = List.nub $ filter (`notElem` fareSplitTextFields) (concatMap Map.keys (Map.elems textsByLanguage))
+  unless (null unknownLanguages) $ throwError (InvalidRequest $ "Unknown languages in driverFareSplitTexts: " <> T.intercalate ", " unknownLanguages)
+  unless (null unknownFields) $ throwError (InvalidRequest $ "Unknown fields in driverFareSplitTexts: " <> T.intercalate ", " unknownFields <> "; use " <> T.intercalate ", " fareSplitTextFields)
+  when (any (any (T.null . T.strip) . Map.elems) (Map.elems textsByLanguage)) $ throwError (InvalidRequest "driverFareSplitTexts cannot have an empty text")
+  where
+    fareSplitTextFields = ["title", "subtitle", "customerLabel", "discountLabel"]
+
+-- | Nothing for an empty object, which a dashboard sends to remove the value.
+nonEmptyObject :: A.Value -> Maybe A.Value
+nonEmptyObject = \case
+  A.Object o | null o -> Nothing
+  value -> Just value
 
 -- | Nothing when no version is set, which removes the limit.
 validateMinAppVersions :: DOffer.MinAppVersions -> Flow (Maybe DOffer.MinAppVersions)
@@ -249,6 +276,7 @@ mkOfferResp offer budgetSpent =
       fixedPriceIncludedCharges = offer.fixedPriceIncludedCharges,
       driverRedemptionMethod = offer.driverRedemptionMethod,
       driverMessages = offer.driverMessages,
+      driverFareSplitTexts = offer.driverFareSplitTexts,
       minAppVersions = offer.minAppVersions,
       budgetAmount = offer.budgetAmount,
       budgetSpent,

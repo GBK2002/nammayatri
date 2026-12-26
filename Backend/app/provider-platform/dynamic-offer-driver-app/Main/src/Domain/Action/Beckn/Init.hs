@@ -17,6 +17,7 @@ module Domain.Action.Beckn.Init where
 import BecknV2.OnDemand.Settlement (PaymentChargeDetails)
 import qualified BecknV2.OnDemand.Types as Spec
 -- import qualified Domain.Action.UI.DemandHotspots as DemandHotspots
+import qualified Data.Aeson as A
 import Data.List (findIndex)
 import Domain.Types
 import qualified Domain.Types.AddOnConfig as DAddOnConfig
@@ -120,6 +121,7 @@ data InitReq = InitReq
     discountAmount :: Maybe HighPrecMoney,
     fixedPriceIncludedCharges :: Maybe [Text],
     fixedPriceRedemptionMethod :: Maybe DOffer.DriverRedemptionMethod,
+    fixedPriceSplitTexts :: Maybe A.Value,
     paymentChargeDetails :: Maybe PaymentChargeDetails,
     -- | A BAP can select more than one add-on on the same item -- empty when
     -- none was echoed, never a single Maybe.
@@ -312,6 +314,7 @@ handler merchantId req validatedReq = do
           discountAmount = req.discountAmount,
           fixedPriceIncludedCharges = req.fixedPriceIncludedCharges,
           fixedPriceRedemptionMethod = req.fixedPriceRedemptionMethod,
+          fixedPriceSplitTexts = req.fixedPriceSplitTexts,
           paymentChargeDetails = req.paymentChargeDetails,
           paymentStatus = req.paymentStatus,
           initialStatus = initialStatus',
@@ -344,6 +347,7 @@ data BuildBookingReq = BuildBookingReq
     discountAmount :: Maybe HighPrecMoney,
     fixedPriceIncludedCharges :: Maybe [Text],
     fixedPriceRedemptionMethod :: Maybe DOffer.DriverRedemptionMethod,
+    fixedPriceSplitTexts :: Maybe A.Value,
     paymentChargeDetails :: Maybe PaymentChargeDetails,
     paymentStatus :: Maybe Text, -- payment.status the BAP sent (Nothing => NOT_PAID on the wire)
     initialStatus :: DRB.BookingStatus,
@@ -507,6 +511,7 @@ buildBooking bArgs searchRequest driverQuote billingCategory quoteId tripCategor
         discountAmount = mbClampedDiscount,
         fixedPriceIncludedCharges = bArgs.fixedPriceIncludedCharges,
         fixedPriceRedemptionMethod = bArgs.fixedPriceRedemptionMethod,
+        fixedPriceSplitTexts = bArgs.fixedPriceSplitTexts,
         -- a Beckn booking is never a shared-route run; the materialiser sets these on the runs it creates
         tripId = Nothing,
         routeCode = Nothing,

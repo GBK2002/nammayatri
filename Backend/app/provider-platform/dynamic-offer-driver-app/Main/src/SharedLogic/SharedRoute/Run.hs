@@ -274,6 +274,7 @@ createRun merchant moc fareProduct origin spec mbDedicatedDriver key = do
           discountAmount = Nothing,
           fixedPriceIncludedCharges = Nothing,
           fixedPriceRedemptionMethod = Nothing,
+          fixedPriceSplitTexts = Nothing,
           paymentChargeDetails = Nothing,
           paymentStatus = Nothing,
           initialStatus = DRB.NEW,

@@ -378,6 +378,7 @@ data BecknTag
   | DISCOUNT_AMOUNT
   | FIXED_PRICE_INCLUDED_CHARGES -- OFFER_INFO (init): comma-separated charge codes a fixed-price discount also pays for, empty when it includes none
   | FIXED_PRICE_REDEMPTION_METHOD -- OFFER_INFO (init): how the driver gets the fixed-price discount, CREDIT_TO_WALLET or MANUAL_REDEMPTION
+  | FIXED_PRICE_SPLIT_TEXTS -- OFFER_INFO (init): JSON, the offer's own fare split texts for the driver by language
   | ESTIMATE_OFFER_DISCOUNT
   | NIGHT_SHIFT_START_TIME_IN_SECONDS
   | NIGHT_SHIFT_END_TIME_IN_SECONDS
@@ -1006,6 +1007,7 @@ instance CompleteTag BecknTag where
     DISCOUNT_AMOUNT -> OFFER_INFO
     FIXED_PRICE_INCLUDED_CHARGES -> OFFER_INFO
     FIXED_PRICE_REDEMPTION_METHOD -> OFFER_INFO
+    FIXED_PRICE_SPLIT_TEXTS -> OFFER_INFO
     ESTIMATE_OFFER_DISCOUNT -> OFFER_INFO
     NIGHT_SHIFT_START_TIME_IN_SECONDS -> FARE_POLICY
     NIGHT_SHIFT_END_TIME_IN_SECONDS -> FARE_POLICY

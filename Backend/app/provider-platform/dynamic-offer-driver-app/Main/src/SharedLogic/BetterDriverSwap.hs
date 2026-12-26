@@ -121,6 +121,7 @@ betterDriverSwapAssign BetterDriverSwapReq {..} = do
               discountAmount = oldBooking.discountAmount,
               fixedPriceIncludedCharges = oldBooking.fixedPriceIncludedCharges,
               fixedPriceRedemptionMethod = oldBooking.fixedPriceRedemptionMethod,
+              fixedPriceSplitTexts = oldBooking.fixedPriceSplitTexts,
               initialStatus = DRB.TRIP_ASSIGNED,
               riderId = searchReq.riderId,
               riderName = searchReq.riderName,

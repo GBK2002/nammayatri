@@ -400,7 +400,8 @@ deriveComputedOfferAmount includedCharges mbFareCtx offer = do
 data FixedPriceTerms = FixedPriceTerms
   { includedCharges :: [Text],
     driverRedemptionMethod :: Maybe DOffer.DriverRedemptionMethod,
-    driverMessages :: Maybe A.Value
+    driverMessages :: Maybe A.Value,
+    driverFareSplitTexts :: Maybe A.Value
   }
   deriving (Generic, ToJSON)
 
@@ -415,7 +416,8 @@ fixedPriceTerms offerId =
       FixedPriceTerms
         { includedCharges = fromMaybe [] offer.fixedPriceIncludedCharges,
           driverRedemptionMethod = offer.driverRedemptionMethod,
-          driverMessages = offer.driverMessages
+          driverMessages = offer.driverMessages,
+          driverFareSplitTexts = offer.driverFareSplitTexts
         }
 
 -- | The charges a fixed-price offer also pays for, by charge code, or Nothing for any other offer.

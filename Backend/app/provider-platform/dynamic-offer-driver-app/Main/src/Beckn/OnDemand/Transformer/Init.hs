@@ -68,6 +68,7 @@ buildDInitReq subscriber req isValueAddNP = do
   let discountAmount = getOfferDiscountAmount orderItem.itemTags
       fixedPriceIncludedCharges = filter (not . T.null) . T.splitOn "," <$> Utils.getTag Tag.FIXED_PRICE_INCLUDED_CHARGES orderItem.itemTags
       fixedPriceRedemptionMethod = readMaybe . T.unpack =<< Utils.getTag Tag.FIXED_PRICE_REDEMPTION_METHOD orderItem.itemTags
+      fixedPriceSplitTexts = A.decodeStrict . TE.encodeUtf8 =<< Utils.getTag Tag.FIXED_PRICE_SPLIT_TEXTS orderItem.itemTags
       paymentChargeDetails = PaymentCharge.paymentChargeDetailsFromTags orderItem.itemTags
   let numberOfPassengers = readCountTag Tag.NUMBER_OF_PASSENGERS orderItem.itemTags
       sharedRun = getSharedRunSpec orderItem.itemTags

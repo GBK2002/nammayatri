@@ -19,6 +19,7 @@ import qualified BecknV2.OnDemand.Settlement as PaymentCharge
 import qualified BecknV2.OnDemand.Utils.Common as BecknUtils
 import Control.Applicative ((<|>))
 import Control.Monad.Extra (anyM, maybeM)
+import qualified Data.Aeson as A
 import qualified Data.HashMap.Strict as HM
 import qualified Data.Map as M
 import qualified Data.Text as T
@@ -169,6 +170,7 @@ data DConfirmRes = DConfirmRes
     riderGender :: Maybe Text,
     bookingOfferEntity :: Maybe DOfferEntity.OfferEntity,
     fixedPriceRedemptionMethod :: Maybe DOffer.DriverRedemptionMethod,
+    fixedPriceSplitTexts :: Maybe A.Value,
     paymentChargeDetails :: Maybe PaymentCharge.PaymentChargeDetails,
     bookingFeePending :: Bool,
     numberOfPassengers :: Maybe Int,
@@ -397,7 +399,7 @@ confirm DConfirmReq {..} = do
             else pure (Nothing, False)
 
   paymentChargeDetails <- Settlement.resolvePaymentChargeDetails merchantOperatingCityId paymentInstrument
-  pure $ mkDConfirmRes merchant person searchRequest quote booking bppQuoteId city riderPhone ConfirmPayment {..} confirmResDetails mbBookingOfferEntity (mbFixedPriceTerms >>= (.driverRedemptionMethod)) planned.awaitingFunds (numberOfPassengers, numberOfCheckInBags, numberOfCabinBags) Nothing
+  pure $ mkDConfirmRes merchant person searchRequest quote booking bppQuoteId city riderPhone ConfirmPayment {..} confirmResDetails mbBookingOfferEntity (mbFixedPriceTerms >>= (.driverRedemptionMethod)) (mbFixedPriceTerms >>= (.driverFareSplitTexts)) planned.awaitingFunds (numberOfPassengers, numberOfCheckInBags, numberOfCabinBags) Nothing
   where
     isSharedRouteQuote q = Trip.hasSharedRouteTrip q.tripCategory
 
@@ -490,11 +492,12 @@ mkDConfirmRes ::
   Maybe DConfirmResDetails ->
   Maybe DOfferEntity.OfferEntity ->
   Maybe DOffer.DriverRedemptionMethod ->
+  Maybe A.Value ->
   Bool ->
   (Maybe Int, Maybe Int, Maybe Int) ->
   Maybe SharedRunSpec ->
   DConfirmRes
-mkDConfirmRes merchant person searchRequest quote booking bppQuoteId city riderPhone ConfirmPayment {..} confirmResDetails bookingOfferEntity fixedPriceRedemptionMethod bookingFeePending (numberOfPassengers, numberOfCheckInBags, numberOfCabinBags) sharedRun =
+mkDConfirmRes merchant person searchRequest quote booking bppQuoteId city riderPhone ConfirmPayment {..} confirmResDetails bookingOfferEntity fixedPriceRedemptionMethod fixedPriceSplitTexts bookingFeePending (numberOfPassengers, numberOfCheckInBags, numberOfCabinBags) sharedRun =
   DConfirmRes
     { providerId = quote.providerId,
       providerUrl = quote.providerUrl,

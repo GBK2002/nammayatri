@@ -83,6 +83,7 @@ types:
     - fixedPriceIncludedCharges: Maybe [Text]
     - driverRedemptionMethod: Maybe DriverRedemptionMethod
     - driverMessages: Maybe Value
+    - driverFareSplitTexts: Maybe Value
     - minAppVersions: Maybe MinAppVersions
     - budgetAmount: Maybe HighPrecMoney
     - derive: "'HideSecrets"
@@ -107,6 +108,7 @@ types:
     - fixedPriceIncludedCharges: Maybe [Text]
     - driverRedemptionMethod: Maybe DriverRedemptionMethod
     - driverMessages: Maybe Value
+    - driverFareSplitTexts: Maybe Value
     - minAppVersions: Maybe MinAppVersions
     - budgetAmount: Maybe HighPrecMoney
     - derive: "'HideSecrets"
@@ -136,6 +138,7 @@ types:
     - fixedPriceIncludedCharges: "Maybe [!Text]"
     - driverRedemptionMethod: Maybe DriverRedemptionMethod
     - driverMessages: Maybe Value
+    - driverFareSplitTexts: Maybe Value
     - minAppVersions: Maybe MinAppVersions
     - budgetAmount: Maybe HighPrecMoney
     - budgetSpent: HighPrecMoney
