@@ -64,6 +64,7 @@ getOfferDiscount apiKey bppBookingId req = do
   case (booking.selectedOfferId, mbOfferBase) of
     (Just offerId, Just offerBase) -> do
       let serviceTier = fromMaybe booking.vehicleServiceTierType req.serviceTier
+          tierChange = maybe False (/= booking.vehicleServiceTierType) req.serviceTier
           offerBooking = booking {DRB.vehicleServiceTierType = serviceTier}
           productId = show serviceTier
           price = mkPrice (Just booking.estimatedTotalFare.currency) offerBase
@@ -74,8 +75,8 @@ getOfferDiscount apiKey bppBookingId req = do
       mbRide <- B.runInReplica $ QRide.findOneByBookingId booking.id
       mbFixedPriceTerms <- SOffer.fixedPriceTerms offerId
       includedCharges <- SOffer.bookingIncludedChargesOf booking mbFixedPriceTerms
-      mbSearchRequest <- SOffer.fixedPriceSearchRequest booking includedCharges
-      inBookedDropZone <- SOffer.isInBookedDropZone mbSearchRequest (req.tripEndLocation <|> SOffer.bookingDropLatLong booking)
+      mbSearchRequest <- SOffer.bookingSearchRequest booking
+      inBookedDropZone <- SOffer.isInBookedDropZone mbFixedPriceTerms mbSearchRequest (req.tripEndLocation <|> SOffer.bookingDropLatLong booking)
       unless inBookedDropZone $ logInfo $ "Fixed-price offer " <> offerId <> " not applied to booking " <> booking.id.getId <> ": the trip does not end inside its booked drop special location"
       productOffers <- SOffer.offerListWithBasket booking.merchantId booking.riderId booking.merchantOperatingCityId DOrder.RideHailing [(productId, price, SOffer.chargesOutsideOffer fareCtx)] [] [] mbRide (Just offerBooking) mbSearchRequest ((offerId,) <$> includedCharges)
       let mbListedOffer = find (\(pid, _) -> pid == productId) productOffers >>= find (\o -> o.offerId == offerId) . (.offerResp) . snd
@@ -83,8 +84,10 @@ getOfferDiscount apiKey bppBookingId req = do
       -- for a ride that ended at the drop it was booked to.
       mbEligibleOffer <- case (mbListedOffer, includedCharges) of
         _ | not inBookedDropZone -> pure Nothing
-        (Nothing, Just bookedCharges) -> SOffer.bookedFixedPriceOffer offerId bookedCharges price fareCtx
+        -- On a tier change the offer holds only when the new tier takes it.
+        (Nothing, Just bookedCharges) | not tierChange -> SOffer.bookedFixedPriceOffer offerId bookedCharges price fareCtx
         _ -> pure mbListedOffer
+      when tierChange $ SOffer.cacheTierChangeOffer booking.id serviceTier =<< traverse (SOffer.deriveComputedOfferAmount includedCharges fareCtx) mbEligibleOffer
       let mbDiscount = (.discountAmount) <$> mbEligibleOffer
           mbDriverMessages = (mbFixedPriceTerms >>= (.driverMessages)) <* mfilter (> 0) mbDiscount
       pure $

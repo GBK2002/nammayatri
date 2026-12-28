@@ -695,6 +695,11 @@ updateServiceTierOnChange bookingId newServiceTier mbNewFare mbNewQuoteId mbServ
       luggageSets = maybe [] (\l -> [Se.Set BeamB.vehicleServiceTierLuggageCapacity (Just l)]) mbLuggageCapacity
   updateOneWithKV (baseSets <> fareSets <> quoteSets <> nameSets <> descSets <> acSets <> acThresholdSets <> seatSets <> luggageSets) [Se.Is BeamB.id (Se.Eq $ getId bookingId)]
 
+updateSelectedOfferId :: (MonadFlow m, EsqDBFlow m r, CacheFlow m r) => Maybe Text -> Id DRB.Booking -> m ()
+updateSelectedOfferId selectedOfferId bookingId = do
+  now <- getCurrentTime
+  updateOneWithKV [Se.Set BeamB.selectedOfferId selectedOfferId, Se.Set BeamB.updatedAt now] [Se.Is BeamB.id (Se.Eq $ getId bookingId)]
+
 updateEstimatedFare ::
   (MonadFlow m, EsqDBFlow m r, CacheFlow m r) =>
   Id DRB.Booking ->

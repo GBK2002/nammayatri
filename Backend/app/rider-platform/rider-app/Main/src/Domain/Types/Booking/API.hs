@@ -542,8 +542,8 @@ makeBookingAPIEntity requesterId booking activeRide allRides estimatedFareBreaku
         then do
           mbBookingOfferEntity <- QOfferEntity.findByEntityIdAndEntityType booking.id.getId DOfferEntity.BOOKING
           mbShownOfferEntity <- case mbBookingOfferEntity >>= (.fixedPriceIncludedCharges) of
-            Just includedCharges -> do
-              dropInBookedZone <- SOffer.bookingDropInBookedZone booking includedCharges
+            Just _ -> do
+              dropInBookedZone <- SOffer.bookingDropInBookedZone booking
               pure $ if dropInBookedZone then mbBookingOfferEntity else Nothing
             Nothing -> pure mbBookingOfferEntity
           pure $ mkBookingOffersResp booking <$> mbShownOfferEntity
@@ -1076,8 +1076,8 @@ buildRideAPIEntity (_requesterId, booking, _isOnlinePayment) ride@DRide.Ride {..
         if status `notElem` [DRide.COMPLETED, DRide.CANCELLED]
           then case mbBookingOfferEntity >>= (.fixedPriceIncludedCharges) of
             -- A fixed price is not shown once the destination has moved out of the drop it was booked to.
-            Just includedCharges -> do
-              dropInBookedZone <- SOffer.bookingDropInBookedZone booking includedCharges
+            Just _ -> do
+              dropInBookedZone <- SOffer.bookingDropInBookedZone booking
               pure $ if dropInBookedZone then mbBookingOfferEntity else Nothing
             Nothing -> pure mbBookingOfferEntity
           else -- A fixed price holds only for a completed ride that kept it, so the booked one is not shown otherwise.

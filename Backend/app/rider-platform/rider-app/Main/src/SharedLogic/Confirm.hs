@@ -329,23 +329,31 @@ confirm DConfirmReq {..} = do
                   }
           Nothing -> return Nothing
       Nothing -> return Nothing
+  -- Through init the driver side learns only of an offer recorded here, so one that does not qualify now is not kept.
+  -- A one-shot booking's driver side already holds the discount select sent, so it keeps the offer.
+  let dropsOffer = isNothing mbOneShotDetails && isNothing mbBookingOfferEntity
+      bookingWithOffer = if dropsOffer then booking0 {DRB.selectedOfferId = Nothing} else booking0
+  when dropsOffer $
+    whenJust booking0.selectedOfferId $ \offerId ->
+      logInfo $ "Offer " <> offerId <> " not kept on booking " <> booking0.id.getId <> ": it does not qualify at confirm"
   -- check also for the booking parties
   checkIfActiveRidePresentForParties bookingParties
-  void $ QRideB.createBooking booking0
+  void $ QRideB.createBooking bookingWithOffer
+  whenJust mbBookingOfferEntity QOfferEntity.create
   void $ QBPL.createMany bookingParties
   whenJust mbReplacedBooking $ \swapDetails ->
-    QRideB.updateSupersededByBookingId swapDetails.oldBookingId (Just booking0.id)
+    QRideB.updateSupersededByBookingId swapDetails.oldBookingId (Just bookingWithOffer.id)
   -- Every Charge the city's policy collects before confirm (a deposit, a booth rider's prepaid fare) is
   -- planned and reserved now; the confirm is withheld while any of them waits for money. A reschedule
   -- plans nothing: the old booking's Charges move onto this one at on_confirm.
   planned <-
     if isJust mbRescheduleSource
       then pure BeforeConfirm.PlanOutcome {awaitingFunds = False, depositAmount = Nothing, payWindowSeconds = 0}
-      else BeforeConfirm.planAtConfirm booking0 quote supportsBookingDeposit
+      else BeforeConfirm.planAtConfirm bookingWithOffer quote supportsBookingDeposit
   let booking =
-        booking0
+        bookingWithOffer
           { DRB.requiresPaymentBeforeConfirm = planned.awaitingFunds,
-            DRB.bookingDepositAmount = booking0.bookingDepositAmount <|> planned.depositAmount
+            DRB.bookingDepositAmount = bookingWithOffer.bookingDepositAmount <|> planned.depositAmount
           }
   when planned.awaitingFunds $
     QRideB.updateRequiresPaymentBeforeConfirm booking.id True
@@ -360,8 +368,6 @@ confirm DConfirmReq {..} = do
       createJobIn @_ @'ScheduledRidePopupToRider (Just searchRequest.merchantId) (Just merchantOperatingCityId) dfCalculationJobTs (scheduledRidePopupToRiderJobData :: ScheduledRidePopupToRiderJobData)
   riderPhone <- confirmRiderPhone searchRequest person booking
   triggerBookingCreatedEvent BookingEventData {booking = booking}
-  whenJust mbBookingOfferEntity $ \bookingOfferEntity -> do
-    QOfferEntity.create bookingOfferEntity
   if planned.awaitingFunds
     then
       void $

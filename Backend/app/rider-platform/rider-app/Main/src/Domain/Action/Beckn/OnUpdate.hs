@@ -128,6 +128,7 @@ import qualified SharedLogic.FareBreakdown as SFareBreakdown
 import qualified SharedLogic.FareBreakupInfo as SFareBreakupInfo
 import SharedLogic.JobScheduler
 import qualified SharedLogic.LocationMapping as SLM
+import qualified SharedLogic.Offer as SOffer
 import qualified SharedLogic.Person as SLP
 import qualified SharedLogic.RiderPayment.BeforeConfirm as BeforeConfirm
 import qualified SharedLogic.RiderPayment.Charge as Charge
@@ -915,6 +916,16 @@ onUpdate' = \case
     unless (null fareBreakups) $ do
       newBreakups <- traverse (Common.buildFareBreakupV2 booking.id.getId DFareBreakup.BOOKING) fareBreakups
       SFareBreakupInfo.setFareBreakupInfoFromFareBreakups (Just booking.merchantId) (Just booking.merchantOperatingCityId) newBreakups
+    -- The offer follows the answer the driver side priced the new tier with; with none, both keep the current offer.
+    whenJust booking.selectedOfferId $ \offerId ->
+      SOffer.findTierChangeOffer booking.id newVehicleServiceTier >>= \case
+        Just (SOffer.TierChangeOffer (Just amounts)) ->
+          QOfferEntity.findByEntityIdAndEntityType booking.id.getId DOfferEntity.BOOKING
+            >>= mapM_ (\bookingOffer -> QOfferEntity.updateOfferAmounts amounts.discountAmount amounts.payoutAmount amounts.amountSaved amounts.postOfferAmount bookingOffer.id)
+        Just (SOffer.TierChangeOffer Nothing) -> do
+          logInfo $ "Offer " <> offerId <> " dropped from booking " <> booking.id.getId <> ": tier " <> show newVehicleServiceTier <> " does not take it"
+          QEBooking.updateSelectedOfferId Nothing booking.id
+        Nothing -> logInfo $ "Offer " <> offerId <> " kept on booking " <> booking.id.getId <> ": no re-pricing for tier " <> show newVehicleServiceTier
     Notify.notifyOnServiceTierChange booking newVehicleServiceTier mbServiceTierName
   OUValidatedAddBaggageReq ValidatedAddBaggageReq {..} -> do
     logInfo $ "Add baggage confirmed for booking: " <> booking.id.getId <> " to count: " <> show numberOfLuggages <> ", newFare: " <> show newEstimatedFare
